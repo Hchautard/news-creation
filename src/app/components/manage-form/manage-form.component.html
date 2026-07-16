@@ -1,0 +1,120 @@
+<div class="manage-form-container mt-4">
+  <h2 class="title is-2">Gérer les news</h2>
+
+  <!-- Barre de recherche + action -->
+  <div class="box">
+    <div class="is-flex is-align-items-center" style="gap: 1rem;">
+      <div class="control has-icons-left" style="flex: 1;">
+        <input
+          class="input"
+          type="text"
+          placeholder="Filtrer par titre ou catégorie…"
+          [(ngModel)]="filterText"
+          name="filter"
+        />
+        <span class="icon is-small is-left">
+          <i class="material-symbols-outlined" translate="no" style="font-size: 18px;">search</i>
+        </span>
+      </div>
+      @if (selectedCount > 0) {
+        <button
+          class="button is-danger"
+          [class.is-loading]="isDeleting"
+          [disabled]="isDeleting"
+          type="button"
+          (click)="onDelete()"
+        >
+          <span class="icon">
+            <i class="material-symbols-outlined" translate="no" style="font-size: 18px;">delete</i>
+          </span>
+          <span>Supprimer ({{ selectedCount }})</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Bandeau de confirmation -->
+  @if (showConfirm) {
+    <div class="notification is-warning is-flex is-align-items-center" style="gap: 1rem;">
+      <span class="icon">
+        <i class="material-symbols-outlined" translate="no">warning</i>
+      </span>
+      <span style="flex: 1;">
+        Supprimer <strong>{{ selectedCount }} news</strong> de façon permanente ?
+      </span>
+      <button class="button is-danger is-small" type="button" (click)="onConfirmDelete()">Confirmer</button>
+      <button class="button is-light is-small" type="button" (click)="onCancelDelete()">Annuler</button>
+    </div>
+  }
+
+  <!-- Liste vide -->
+  @if (newsList.length === 0) {
+    <div class="box has-text-centered has-text-grey py-6">
+      <span class="icon is-large">
+        <i class="material-symbols-outlined" style="font-size: 48px;" translate="no">inbox</i>
+      </span>
+      <p class="mt-3">Aucune news disponible.</p>
+    </div>
+  }
+
+  <!-- Table des news -->
+  @if (newsList.length > 0) {
+    <div class="box" style="padding: 0; overflow: hidden;">
+      <table class="table is-fullwidth is-hoverable mb-0">
+        <thead>
+          <tr>
+            <th style="width: 40px;">
+              <label class="checkbox">
+                <input
+                  type="checkbox"
+                  [checked]="allSelected"
+                  [indeterminate]="selectedCount > 0 && !allSelected"
+                  (change)="toggleAll()"
+                />
+              </label>
+            </th>
+            <th>Titre</th>
+            <th>Catégorie</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (news of filteredNews; track news.id) {
+            <tr
+              [class.is-selected]="selectedIds.has(news.id!)"
+              style="cursor: pointer;"
+              (click)="toggleSelect(news.id!)"
+            >
+              <td (click)="$event.stopPropagation()">
+                <label class="checkbox">
+                  <input
+                    type="checkbox"
+                    [checked]="selectedIds.has(news.id!)"
+                    (change)="toggleSelect(news.id!)"
+                  />
+                </label>
+              </td>
+              <td>{{ news.title }}</td>
+              <td>
+                @if (news.category) {
+                  <span class="tag is-light">{{ news.category }}</span>
+                } @else {
+                  <span class="has-text-grey-light">—</span>
+                }
+              </td>
+              <td>{{ news.date_event | date:'dd/MM/yyyy' }}</td>
+            </tr>
+          }
+
+          @if (filteredNews.length === 0 && filterText) {
+            <tr>
+              <td colspan="4" class="has-text-centered has-text-grey py-4">
+                Aucun résultat pour "{{ filterText }}"
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

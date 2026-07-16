@@ -1,0 +1,56 @@
+<div class="markdown-editor">
+  <div class="markdown-editor-toolbar">
+    <div class="markdown-editor-buttons">
+      @if (!isPreview) {
+        <button type="button" class="button is-small" title="Gras" (click)="bold()">
+          <span class="icon is-small">
+            <i class="material-symbols-outlined" translate="no">format_bold</i>
+          </span>
+        </button>
+        <button type="button" class="button is-small" title="Italique" (click)="italic()">
+          <span class="icon is-small">
+            <i class="material-symbols-outlined" translate="no">format_italic</i>
+          </span>
+        </button>
+        <button type="button" class="button is-small" title="Titre" (click)="heading()">
+          <span class="icon is-small">
+            <i class="material-symbols-outlined" translate="no">title</i>
+          </span>
+        </button>
+        <button type="button" class="button is-small" title="Liste" (click)="list()">
+          <span class="icon is-small">
+            <i class="material-symbols-outlined" translate="no">format_list_bulleted</i>
+          </span>
+        </button>
+        <button type="button" class="button is-small" title="Lien" (click)="link()">
+          <span class="icon is-small">
+            <i class="material-symbols-outlined" translate="no">link</i>
+          </span>
+        </button>
+      }
+    </div>
+
+    <label class="markdown-editor-switch">
+      <span class="markdown-editor-switch-label" [class.is-active]="!isPreview">Markdown</span>
+      <span class="markdown-editor-switch-track" [class.is-on]="isPreview" (click)="togglePreview()">
+        <span class="markdown-editor-switch-thumb" [class.is-checked]="isPreview"></span>
+      </span>
+      <span class="markdown-editor-switch-label" [class.is-active]="isPreview">Formaté</span>
+    </label>
+  </div>
+
+  @if (!isPreview) {
+    <textarea
+      #textareaRef
+      class="textarea markdown-editor-textarea"
+      [placeholder]="placeholder"
+      [rows]="rows"
+      [value]="value"
+      [disabled]="disabled"
+      (input)="onInput($event)"
+      (blur)="onBlur()"
+    ></textarea>
+  } @else {
+    <div class="markdown-editor-preview content" [innerHTML]="renderedHtml"></div>
+  }
+</div>
