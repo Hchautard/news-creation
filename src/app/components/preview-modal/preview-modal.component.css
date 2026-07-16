@@ -159,7 +159,17 @@
   color: #f1e2ba;
 }
 
-.news-preview-empty {
+.news-preview-body ul {
+  margin: 0 0 1.2rem 1.4rem;
+  list-style: disc;
+}
+
+.news-preview-body li {
+  margin-bottom: 0.4rem;
+}
+
+.news-preview-empty,
+.news-preview-body .markdown-empty {
   color: rgba(255, 255, 255, 0.3);
   font-style: italic;
 }

@@ -74,13 +74,12 @@
       <div class="field">
         <label class="label">Contenu</label>
         <div class="control">
-          <textarea
-            class="textarea"
-            placeholder="Contenu complet de la news"
+          <app-markdown-editor
+            placeholder="Contenu complet de la news (Markdown supporté)"
             name="content"
             [(ngModel)]="formData.content"
-            rows="8"
-          ></textarea>
+            [rows]="8"
+          ></app-markdown-editor>
         </div>
       </div>
 

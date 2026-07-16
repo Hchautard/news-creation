@@ -4,6 +4,7 @@ import { DatabaseService } from '../../services/db.service';
 import News from '../../models/News';
 import { CategorySelectComponent } from '../category-select/category-select.component';
 import { PreviewModalComponent } from '../preview-modal/preview-modal.component';
+import { MarkdownEditorComponent } from '../markdown-editor/markdown-editor.component';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
@@ -11,7 +12,7 @@ import { ToastrService } from 'ngx-toastr';
   templateUrl: './create-form.component.html',
   styleUrls: ['./create-form.component.css'],
   standalone: true,
-  imports: [FormsModule, CategorySelectComponent, PreviewModalComponent],
+  imports: [FormsModule, CategorySelectComponent, PreviewModalComponent, MarkdownEditorComponent],
 })
 export class CreateFormComponent implements OnInit {
   toastr = inject(ToastrService);

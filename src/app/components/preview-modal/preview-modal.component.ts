@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import News from '../../models/News';
+import { MarkdownService } from '../../services/markdown.service';
 
 @Component({
   selector: 'app-preview-modal',
@@ -13,6 +14,7 @@ export class PreviewModalComponent {
   @Output() close = new EventEmitter<void>();
 
   private sanitizer = inject(DomSanitizer);
+  private markdown = inject(MarkdownService);
 
   get formattedDate(): string {
     if (!this.news.date_event) return '';
@@ -25,7 +27,7 @@ export class PreviewModalComponent {
 
   get renderedContent(): SafeHtml {
     const raw = this.news.content || this.news.description || '';
-    return this.sanitizer.bypassSecurityTrustHtml(this.parseMarkdown(raw));
+    return this.sanitizer.bypassSecurityTrustHtml(this.markdown.toHtml(raw));
   }
 
   getCoverBackground(): string {
@@ -43,36 +45,5 @@ export class PreviewModalComponent {
     if ((event.target as HTMLElement).classList.contains('preview-overlay')) {
       this.close.emit();
     }
-  }
-
-  private parseMarkdown(text: string): string {
-    if (!text.trim()) {
-      return '<p class="news-preview-empty">Aucun contenu à afficher.</p>';
-    }
-
-    let html = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-    html = html
-      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/__(.+?)__/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/_(.+?)_/g, '<em>$1</em>')
-      .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-
-    const blocks = html.split(/\n\n+/);
-    html = blocks.map(block => {
-      const trimmed = block.trim();
-      if (!trimmed) return '';
-      if (/^<h[1-6]/.test(trimmed)) return trimmed;
-      return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
-    }).filter(Boolean).join('\n');
-
-    return html;
   }
 }

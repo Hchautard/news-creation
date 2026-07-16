@@ -48,17 +48,14 @@
     <div class="field">
       <label class="label">Contenu <span class="has-text-danger">*</span></label>
       <div class="control">
-        <textarea
-          class="textarea"
-          [class.is-danger]="contentField.invalid && contentField.touched"
-          [class.is-success]="contentField.valid && contentField.touched"
-          placeholder="Contenu complet de la news"
+        <app-markdown-editor
+          placeholder="Contenu complet de la news (Markdown supporté)"
           name="content"
           [(ngModel)]="formData.content"
           #contentField="ngModel"
-          rows="8"
+          [rows]="8"
           required
-        ></textarea>
+        ></app-markdown-editor>
       </div>
       @if (contentField.invalid && contentField.touched) {
         <p class="help is-danger">Le contenu est requis.</p>

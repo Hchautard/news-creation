@@ -5,13 +5,14 @@ import { DatabaseService } from '../../services/db.service';
 import { SelectComponent } from '../select/select.component';
 import { CategorySelectComponent } from '../category-select/category-select.component';
 import { PreviewModalComponent } from '../preview-modal/preview-modal.component';
+import { MarkdownEditorComponent } from '../markdown-editor/markdown-editor.component';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
   selector: 'app-edit-form',
   templateUrl: './edit-form.component.html',
   styleUrls: ['./edit-form.component.css'],
-  imports: [FormsModule, SelectComponent, CategorySelectComponent, PreviewModalComponent],
+  imports: [FormsModule, SelectComponent, CategorySelectComponent, PreviewModalComponent, MarkdownEditorComponent],
   standalone: true,
 })
 export class EditFormComponent implements OnInit {
