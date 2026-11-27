@@ -1,0 +1,30 @@
+<div class="columns is-centered mt-6">
+  <div class="column is-half-tablet is-5-desktop">
+    <form class="box" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <h1 class="title is-4">Connexion</h1>
+      <p class="subtitle is-6 has-text-grey">Espace d'administration des news du portfolio.</p>
+
+      <div class="field">
+        <label class="label" for="login-email">Email</label>
+        <div class="control">
+          <input class="input" id="login-email" type="email" autocomplete="username" formControlName="email" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="login-password">Mot de passe</label>
+        <div class="control">
+          <input class="input" id="login-password" type="password" autocomplete="current-password" formControlName="password" />
+        </div>
+      </div>
+
+      @if (error()) {
+        <p class="notification is-danger is-light py-3" role="alert">{{ error() }}</p>
+      }
+
+      <button class="button is-primary is-fullwidth" type="submit" [class.is-loading]="submitting()" [disabled]="form.invalid || submitting()">
+        Se connecter
+      </button>
+    </form>
+  </div>
+</div>

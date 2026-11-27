@@ -1,42 +1,37 @@
 import { Injectable } from '@angular/core';
+import DOMPurify from 'dompurify';
+import { Marked } from 'marked';
 
+/**
+ * Rendu Markdown proche de celui du portfolio (react-markdown, sans plugin) :
+ * CommonMark sans extensions GitHub, et le HTML brut écrit dans le texte est ignoré.
+ * Le résultat passe par DOMPurify : il peut être injecté sans risque (pas de lien
+ * `javascript:` ni d'attribut ajouté via une URL piégée).
+ */
 @Injectable({ providedIn: 'root' })
 export class MarkdownService {
+  private marked = new Marked({
+    gfm: false,
+    renderer: {
+      html: () => '',
+    },
+  });
+
+  constructor() {
+    // Les liens de l'aperçu s'ouvrent dans un nouvel onglet, pour ne pas quitter le formulaire.
+    DOMPurify.addHook('afterSanitizeAttributes', node => {
+      if (node.tagName === 'A' && node.hasAttribute('href')) {
+        node.setAttribute('target', '_blank');
+        node.setAttribute('rel', 'noopener noreferrer');
+      }
+    });
+  }
+
   toHtml(text: string, emptyMessage = 'Aucun contenu à afficher.'): string {
     if (!text || !text.trim()) {
-      return `<p class="markdown-empty">${emptyMessage}</p>`;
+      return `<p class="markdown-empty">${DOMPurify.sanitize(emptyMessage)}</p>`;
     }
-
-    let html = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-    html = html
-      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/__(.+?)__/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/_(.+?)_/g, '<em>$1</em>')
-      .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-
-    const blocks = html.split(/\n\n+/);
-    html = blocks.map(block => {
-      const trimmed = block.trim();
-      if (!trimmed) return '';
-      if (/^<h[1-6]/.test(trimmed)) return trimmed;
-
-      const lines = trimmed.split('\n');
-      if (lines.every(line => /^[-*] /.test(line.trim()))) {
-        const items = lines.map(line => `<li>${line.trim().replace(/^[-*] /, '')}</li>`).join('');
-        return `<ul>${items}</ul>`;
-      }
-
-      return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
-    }).filter(Boolean).join('\n');
-
-    return html;
+    const html = this.marked.parse(text, { async: false });
+    return DOMPurify.sanitize(html);
   }
 }

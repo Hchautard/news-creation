@@ -19,6 +19,10 @@
 
 .markdown-editor-switch {
   display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;

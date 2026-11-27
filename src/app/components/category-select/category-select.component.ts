@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, OnChanges, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 
 @Component({
   selector: 'app-category-select',
   templateUrl: './category-select.component.html',
   styleUrls: ['./category-select.component.css'],
   standalone: true,
-  imports: [FormsModule, CommonModule],
+  imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategorySelectComponent implements OnChanges {
@@ -15,19 +15,22 @@ export class CategorySelectComponent implements OnChanges {
   @Input() categories: string[] = [];
 
   /** Valeur actuelle de la catégorie */
-  @Input() value: string = '';
+  @Input() value = '';
+
+  /** id du champ, pour l'associer à un label. */
+  @Input() inputId: string | null = null;
 
   /** Événement émis quand la catégorie change */
   @Output() valueChange = new EventEmitter<string>();
 
   /** Texte saisi dans le champ */
-  inputValue: string = '';
+  inputValue = '';
 
   /** Indique si le dropdown est ouvert */
-  isOpen: boolean = false;
+  isOpen = false;
 
   /** Indique si l'utilisateur est en mode "nouvelle catégorie" */
-  isCreatingNew: boolean = false;
+  isCreatingNew = false;
 
   /** Catégories filtrées selon la saisie */
   filteredCategories: string[] = [];

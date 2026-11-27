@@ -1,68 +1,72 @@
-import { Injectable } from '@angular/core';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { env } from '../environments/env';
-import News from "../models/News";
+import { inject, Injectable } from '@angular/core';
+import News, { NewsPayload } from '../models/News';
+import { SupabaseService } from './supabase.service';
 
-@Injectable({
-  providedIn: 'root',
-})
+/** Accès à la table `news`. Toutes les méthodes lèvent une erreur en cas d'échec. */
+@Injectable({ providedIn: 'root' })
 export class DatabaseService {
-  private supabase: SupabaseClient;
+  private supabase = inject(SupabaseService).client;
 
-  constructor() {
-    this.supabase = createClient(env.supabaseUrl, env.supabaseKey);
+  /** Toutes les news (brouillons et corbeille compris pour l'admin), les plus récentes d'abord. */
+  async listNews(): Promise<News[]> {
+    const { data, error } = await this.supabase
+      .from('news')
+      .select('*')
+      .order('date_event', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data ?? [];
   }
 
-  getSupabaseClient(): SupabaseClient {
-    return this.supabase;
-  }
-
-  async getNews(): Promise<News[] | null> {
-    const { data, error } = await this.supabase.from('news').select('*');
-    if (error) {
-      console.error(error);
-      return null;
-    }
+  async createNews(payload: NewsPayload): Promise<News> {
+    const { data, error } = await this.supabase.from('news').insert(payload).select().single();
+    if (error) throw error;
     return data;
   }
 
-  async createNews(news: News): Promise<void> {
-    const { error } = await this.supabase.from('news').insert(news);
-    if (error) {
-      console.error(error);
-      throw error;
-    }
+  async updateNews(id: number, patch: Partial<NewsPayload>): Promise<News> {
+    const { data, error } = await this.supabase
+      .from('news')
+      .update(patch)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  /** Met à la corbeille (date) ou restaure (null). */
+  async setDeletedAt(ids: number[], deletedAt: string | null): Promise<void> {
+    const { data, error } = await this.supabase
+      .from('news')
+      .update({ deleted_at: deletedAt })
+      .in('id', ids)
+      .select('id');
+    if (error) throw error;
+    assertAffected(data);
   }
 
   async deleteNews(ids: number[]): Promise<void> {
+    const { data, error } = await this.supabase.from('news').delete().in('id', ids).select('id');
+    if (error) throw error;
+    assertAffected(data);
+  }
+
+  /** Renomme une catégorie sur toutes les news qui la portent ; renvoie leur nombre. */
+  async renameCategory(from: string, to: string): Promise<number> {
     const { data, error } = await this.supabase
       .from('news')
-      .delete()
-      .in('id', ids)
+      .update({ category: to })
+      .eq('category', from)
       .select('id');
-    if (error) {
-      console.error(error);
-      throw error;
-    }
-    if (!data || data.length === 0) {
-      throw new Error('Aucune ligne supprimée — vérifiez les politiques RLS Supabase pour DELETE.');
-    }
+    if (error) throw error;
+    return data?.length ?? 0;
   }
+}
 
-  async patchNews(news: Partial<News>): Promise<News | null> {
-    const { data, error } = await this.supabase
-      .from('news')
-      .update(news)
-      .eq('id', news.id)
-      .select()
-      .single();
-
-    if (error) {
-      console.error(error);
-      return null;
-    } else {
-      return data;
-    }
+/** Sous RLS, une écriture refusée ne lève pas d'erreur : elle ne touche simplement aucune ligne. */
+function assertAffected(rows: unknown[] | null): void {
+  if (!rows || rows.length === 0) {
+    throw new Error("Aucune news n'a été modifiée : elles n'existent plus ou les droits manquent.");
   }
-
 }

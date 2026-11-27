@@ -1,82 +1,63 @@
-import { Component, inject, OnInit, ViewChild } from '@angular/core';
-import { FormsModule, NgForm } from '@angular/forms';
-import { DatabaseService } from '../../services/db.service';
-import News from '../../models/News';
-import { CategorySelectComponent } from '../category-select/category-select.component';
-import { PreviewModalComponent } from '../preview-modal/preview-modal.component';
-import { MarkdownEditorComponent } from '../markdown-editor/markdown-editor.component';
+import { Component, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
+import { NewsFormValue, NewsSubmission } from '../../models/News';
+import { emptyFormValue } from '../../models/news.utils';
+import { NewsStore } from '../../services/news-store.service';
+import { errorMessage } from '../../utils/errors';
+import { NewsFormComponent } from '../news-form/news-form.component';
+
+const DRAFT_KEY = 'news-creation:brouillon';
 
 @Component({
   selector: 'app-create-form',
   templateUrl: './create-form.component.html',
-  styleUrls: ['./create-form.component.css'],
-  standalone: true,
-  imports: [FormsModule, CategorySelectComponent, PreviewModalComponent, MarkdownEditorComponent],
+  imports: [NewsFormComponent],
 })
-export class CreateFormComponent implements OnInit {
-  toastr = inject(ToastrService);
-  isSubmitting = false;
-  showPreview = false;
+export class CreateFormComponent {
+  private toastr = inject(ToastrService);
+  readonly store = inject(NewsStore);
 
-  @ViewChild('newsForm') newsForm!: NgForm;
+  readonly initial = signal<NewsFormValue>(loadDraft() ?? emptyFormValue());
+  /** Un brouillon de la session précédente a été restauré. */
+  readonly restoredDraft = signal(loadDraft() !== null);
+  readonly isSubmitting = signal(false);
 
-  constructor(private database: DatabaseService) {}
-
-  formData: Omit<News, 'id'> = this.emptyForm();
-  existingCategories: string[] = [];
-
-  ngOnInit() {
-    this.loadCategories();
+  /** Sauvegarde à chaque frappe : un rechargement ou une fermeture d'onglet ne perd rien. */
+  onValueChange(value: NewsFormValue): void {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(value));
   }
 
-  private emptyForm(): Omit<News, 'id'> {
-    return {
-      title: '',
-      description: '',
-      content: '',
-      date_event: new Date().toISOString().substring(0, 10),
-      category: '',
-      location: '',
-      image: null,
-    };
+  discardDraft(): void {
+    localStorage.removeItem(DRAFT_KEY);
+    this.restoredDraft.set(false);
+    this.initial.set(emptyFormValue());
   }
 
-  loadCategories() {
-    this.database.getNews().then((news) => {
-      if (news) {
-        this.existingCategories = this.extractUniqueCategories(news);
-      }
-    }).catch((error) => {
-      console.error('Error loading categories:', error);
-    });
+  async onCreate(submission: NewsSubmission): Promise<void> {
+    this.isSubmitting.set(true);
+    try {
+      const created = await this.store.create(submission);
+      this.toastr.success(
+        created.status === 'draft' ? 'Brouillon enregistré.' : 'La news a été créée.',
+        'Succès !',
+      );
+      localStorage.removeItem(DRAFT_KEY);
+      this.restoredDraft.set(false);
+      this.initial.set(emptyFormValue());
+    } catch (error) {
+      console.error(error);
+      this.toastr.error(errorMessage(error), 'La création a échoué');
+    } finally {
+      this.isSubmitting.set(false);
+    }
   }
+}
 
-  onCategoryChange(category: string) {
-    this.formData.category = category;
-  }
-
-  onCreate() {
-    if (this.isSubmitting) return;
-    this.isSubmitting = true;
-
-    this.database.createNews(this.formData).then(() => {
-      this.toastr.success('La news a été créée avec succès', 'Succès !');
-      this.loadCategories();
-      this.formData = this.emptyForm();
-      this.newsForm.resetForm({ date_event: this.formData.date_event });
-    }).catch((error) => {
-      this.toastr.error('La création a échoué', 'Erreur !');
-      console.error('Error creating news:', error);
-    }).finally(() => {
-      this.isSubmitting = false;
-    });
-  }
-
-  private extractUniqueCategories(newsList: News[]): string[] {
-    const categories = newsList
-      .map(n => n.category)
-      .filter((cat): cat is string => !!cat && cat.trim() !== '');
-    return [...new Set(categories)].sort();
+function loadDraft(): NewsFormValue | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? { ...emptyFormValue(), ...JSON.parse(raw) } : null;
+  } catch {
+    return null;
   }
 }

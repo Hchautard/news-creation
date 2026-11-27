@@ -1,0 +1,19 @@
+.icon-18 {
+  font-size: 18px;
+}
+
+.icon-48 {
+  font-size: 48px;
+}
+
+.table-box {
+  overflow-x: auto;
+}
+
+tr.is-selected-row td {
+  background-color: #fef3c7;
+}
+
+.col-check {
+  width: 40px;
+}

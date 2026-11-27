@@ -3,6 +3,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MarkdownService } from '../../services/markdown.service';
 
+const noop = () => undefined;
+
 @Component({
   selector: 'app-markdown-editor',
   templateUrl: './markdown-editor.component.html',
@@ -16,6 +18,8 @@ import { MarkdownService } from '../../services/markdown.service';
 })
 export class MarkdownEditorComponent implements ControlValueAccessor {
   @Input() placeholder = '';
+  /** id du textarea, pour l'associer à un label. */
+  @Input() inputId: string | null = null;
   @Input() rows = 8;
 
   @ViewChild('textareaRef') textareaRef?: ElementRef<HTMLTextAreaElement>;
@@ -27,8 +31,8 @@ export class MarkdownEditorComponent implements ControlValueAccessor {
   isPreview = false;
   disabled = false;
 
-  private onChange: (value: string) => void = () => {};
-  private onTouched: () => void = () => {};
+  private onChange: (value: string) => void = noop;
+  private onTouched: () => void = noop;
 
   writeValue(value: string): void {
     this.value = value || '';

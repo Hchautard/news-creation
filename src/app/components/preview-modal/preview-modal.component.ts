@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { Component, HostListener, Input, inject, output } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import News from '../../models/News';
 import { MarkdownService } from '../../services/markdown.service';
@@ -11,7 +11,7 @@ import { MarkdownService } from '../../services/markdown.service';
 })
 export class PreviewModalComponent {
   @Input() news!: Partial<News>;
-  @Output() close = new EventEmitter<void>();
+  readonly closed = output<void>();
 
   private sanitizer = inject(DomSanitizer);
   private markdown = inject(MarkdownService);
@@ -41,9 +41,14 @@ export class PreviewModalComponent {
     return 'linear-gradient(135deg, #2d1010 0%, #5c1a1a 50%, #3d1212 100%)';
   }
 
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    this.closed.emit();
+  }
+
   onOverlayClick(event: MouseEvent) {
     if ((event.target as HTMLElement).classList.contains('preview-overlay')) {
-      this.close.emit();
+      this.closed.emit();
     }
   }
 }

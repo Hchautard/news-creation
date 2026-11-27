@@ -1,3 +1,51 @@
-tr.is-selected td {
+.icon-18 {
+  font-size: 18px;
+}
+
+.icon-48 {
+  font-size: 48px;
+}
+
+.table-box {
+  overflow-x: auto;
+}
+
+.table td {
+  vertical-align: middle;
+}
+
+tr.is-selected-row td {
   background-color: #fef3c7;
+}
+
+.col-check {
+  width: 40px;
+}
+
+.col-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sort-button i {
+  font-size: 16px;
+  color: #b5b5b5;
+}
+
+th[aria-sort="ascending"] .sort-button i,
+th[aria-sort="descending"] .sort-button i {
+  color: inherit;
 }

@@ -1,13 +1,15 @@
+<!-- Échap ferme aussi l'aperçu (écouteur document dans le composant) -->
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
 <div class="preview-overlay" (click)="onOverlayClick($event)" role="dialog" aria-modal="true" aria-label="Prévisualisation de la news">
 
-  <button class="preview-close-btn" (click)="close.emit()" type="button" aria-label="Fermer la prévisualisation">
+  <button class="preview-close-btn" (click)="closed.emit()" type="button" aria-label="Fermer la prévisualisation">
     <i class="material-symbols-outlined" translate="no">close</i>
   </button>
 
   <article class="news-preview">
     <div class="news-preview-inner">
 
-      <button class="news-preview-back" (click)="close.emit()" type="button">
+      <button class="news-preview-back" (click)="closed.emit()" type="button">
         ← Retour
       </button>
 

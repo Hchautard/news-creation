@@ -1,0 +1,83 @@
+<div class="mt-4">
+  <h2 class="title is-2">Catégories</h2>
+  <p class="subtitle is-6 has-text-grey">
+    Renommer une catégorie la change sur toutes ses news (corbeille comprise). Lui donner le nom
+    d'une catégorie existante fusionne les deux.
+  </p>
+
+  <div class="notification is-warning is-light">
+    Le portfolio affiche une image de fond selon la catégorie, uniquement pour
+    @for (name of portfolioCategories; track name; let last = $last) {
+      <strong>{{ name }}</strong>{{ last ? '' : ', ' }}
+    }
+    (orthographe exacte). Les autres catégories prennent l'image de « Création ».
+  </div>
+
+  @if (store.categoryUsage().length === 0) {
+    <div class="box has-text-centered has-text-grey py-6">Aucune catégorie pour le moment.</div>
+  } @else {
+    <div class="box p-0">
+      <table class="table is-fullwidth mb-0">
+        <thead>
+          <tr>
+            <th>Catégorie</th>
+            <th class="has-text-right">News</th>
+            <th><span class="is-sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (category of store.categoryUsage(); track category.name) {
+            <tr>
+              @if (editing() === category.name) {
+                <td colspan="3">
+                  <form class="field has-addons mb-1" (submit)="$event.preventDefault(); save()">
+                    <div class="control is-expanded">
+                      <input
+                        class="input is-small"
+                        type="text"
+                        [attr.aria-label]="'Nouveau nom pour « ' + category.name + ' »'"
+                        [value]="newName()"
+                        (input)="onInput($event)"
+                        (keydown.escape)="cancelEdit()"
+                      />
+                    </div>
+                    <div class="control">
+                      <button class="button is-small is-primary" type="submit" [class.is-loading]="busy()" [disabled]="!canSave()">
+                        {{ mergeTarget() ? 'Fusionner' : 'Renommer' }}
+                      </button>
+                    </div>
+                    <div class="control">
+                      <button class="button is-small is-light" type="button" (click)="cancelEdit()">Annuler</button>
+                    </div>
+                  </form>
+                  @if (mergeTarget(); as target) {
+                    <p class="help is-info">Les {{ category.count }} news rejoindront « {{ target }} ».</p>
+                  }
+                  @if (isPortfolioCategory(category.name)) {
+                    <p class="help is-warning">« {{ category.name }} » a une image dédiée sur le portfolio : la renommer la lui fera perdre.</p>
+                  }
+                </td>
+              } @else {
+                <td>
+                  <span class="tag is-light">{{ category.name }}</span>
+                  @if (isPortfolioCategory(category.name)) {
+                    <span class="icon is-small has-text-grey ml-1" title="Image dédiée sur le portfolio">
+                      <i class="material-symbols-outlined" style="font-size: 16px;" translate="no" aria-hidden="true">image</i>
+                    </span>
+                  }
+                </td>
+                <td class="has-text-right">{{ category.count }}</td>
+                <td class="has-text-right">
+                  <button class="button is-small is-white" type="button" (click)="startEdit(category.name)">
+                    <span class="icon"><i class="material-symbols-outlined" style="font-size: 18px;" translate="no" aria-hidden="true">edit</i></span>
+                    <span>Renommer</span>
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

@@ -1,0 +1,80 @@
+<div class="mt-4">
+  <h2 class="title is-2">Corbeille</h2>
+  <p class="subtitle is-6 has-text-grey">
+    Les news de la corbeille n'apparaissent plus sur le portfolio. Elles peuvent être restaurées
+    ou supprimées définitivement, avec leur image.
+  </p>
+
+  @if (store.trashed().length === 0) {
+    <div class="box has-text-centered has-text-grey py-6">
+      <span class="icon is-large">
+        <i class="material-symbols-outlined icon-48" translate="no" aria-hidden="true">delete</i>
+      </span>
+      <p class="mt-3">La corbeille est vide.</p>
+    </div>
+  } @else {
+    @if (selection.size() > 0) {
+      <div class="box">
+        <div class="buttons">
+          <button class="button is-success is-light" type="button" [class.is-loading]="busy()" [disabled]="busy()" (click)="onRestore()">
+            <span class="icon"><i class="material-symbols-outlined icon-18" translate="no" aria-hidden="true">restore_from_trash</i></span>
+            <span>Restaurer ({{ selection.size() }})</span>
+          </button>
+          <button class="button is-danger" type="button" [disabled]="busy()" (click)="showConfirm.set(true)">
+            <span class="icon"><i class="material-symbols-outlined icon-18" translate="no" aria-hidden="true">delete_forever</i></span>
+            <span>Supprimer définitivement ({{ selection.size() }})</span>
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (showConfirm()) {
+      <div class="notification is-warning is-flex is-align-items-center is-flex-wrap-wrap" style="gap: 1rem;" role="alert">
+        <span class="icon"><i class="material-symbols-outlined" translate="no" aria-hidden="true">warning</i></span>
+        <span style="flex: 1;">
+          Supprimer <strong>{{ selection.size() }} news</strong> et leurs images ? Cette action est irréversible.
+        </span>
+        <button class="button is-danger is-small" type="button" (click)="onConfirmDelete()">Confirmer</button>
+        <button class="button is-light is-small" type="button" (click)="showConfirm.set(false)">Annuler</button>
+      </div>
+    }
+
+    <div class="box p-0 table-box">
+      <table class="table is-fullwidth is-hoverable mb-0">
+        <thead>
+          <tr>
+            <th class="col-check">
+              <input
+                type="checkbox"
+                aria-label="Sélectionner toute la corbeille"
+                [checked]="selection.allOf(allIds())"
+                [indeterminate]="selection.someOf(allIds()) && !selection.allOf(allIds())"
+                (change)="toggleAll()"
+              />
+            </th>
+            <th>Titre</th>
+            <th>Catégorie</th>
+            <th>Mise à la corbeille</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (news of store.trashed(); track news.id) {
+            <tr [class.is-selected-row]="selection.has(news.id)">
+              <td class="col-check">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Sélectionner « ' + news.title + ' »'"
+                  [checked]="selection.has(news.id)"
+                  (change)="toggle(news.id)"
+                />
+              </td>
+              <td>{{ news.title }}</td>
+              <td>{{ news.category || '—' }}</td>
+              <td>{{ news.deleted_at | date: 'dd/MM/yyyy à HH:mm' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

@@ -3,7 +3,7 @@
     <span class="combobox-label">
       <span class="selected-label-text">{{ displayValue() }}</span>
     </span>
-    <input aria-label="Label dropdown" placeholder="Select a label" ngComboboxInput />
+    <input aria-label="News à modifier" placeholder="Sélectionner une news" ngComboboxInput />
     <span class="example-arrow material-symbols-outlined" translate="no" aria-hidden="true"
     >arrow_drop_down</span
     >
@@ -14,19 +14,16 @@
       [cdkConnectedOverlayOpen]="true"
     >
       <div class="example-popup-container">
-        <div ngListbox>
-          @for (item of labels(); track item.id) {
-            <div ngOption
-                 [value]="item.title"
-                 [label]="item.title"
-                 (click)="onOptionSelected(item.id)">
+        <div ngListbox [values]="selectedValues()" (valuesChange)="onValuesChange($event)">
+          @for (item of newsList(); track item.id) {
+            <div ngOption [value]="item.id" [label]="item.title">
               <span class="example-option-text">{{ item.title }}</span>
               <span class="example-option-check material-symbols-outlined" translate="no" aria-hidden="true">check</span>
             </div>
+          } @empty {
+            <div class="example-option-text p-3 has-text-grey">Aucune news</div>
           }
         </div>
-
-
       </div>
     </ng-template>
   </ng-template>

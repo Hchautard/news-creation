@@ -1,118 +1,72 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import News from '../../models/News';
-import { DatabaseService } from '../../services/db.service';
-import { SelectComponent } from '../select/select.component';
-import { CategorySelectComponent } from '../category-select/category-select.component';
-import { PreviewModalComponent } from '../preview-modal/preview-modal.component';
-import { MarkdownEditorComponent } from '../markdown-editor/markdown-editor.component';
+import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
+import News, { NewsFormValue, NewsSubmission } from '../../models/News';
+import { toFormValue, visibility, VISIBILITY_LABELS } from '../../models/news.utils';
+import { NewsStore } from '../../services/news-store.service';
+import { errorMessage } from '../../utils/errors';
+import { NewsFormComponent } from '../news-form/news-form.component';
+import { SelectComponent } from '../select/select.component';
 
 @Component({
   selector: 'app-edit-form',
   templateUrl: './edit-form.component.html',
-  styleUrls: ['./edit-form.component.css'],
-  imports: [FormsModule, SelectComponent, CategorySelectComponent, PreviewModalComponent, MarkdownEditorComponent],
-  standalone: true,
+  imports: [SelectComponent, NewsFormComponent],
 })
-export class EditFormComponent implements OnInit {
-  toastr = inject(ToastrService);
-  isSubmitting = false;
-  selectedNews: News | null = null;
-  showPreview = false;
+export class EditFormComponent {
+  private toastr = inject(ToastrService);
+  readonly store = inject(NewsStore);
 
-  constructor(private database: DatabaseService) {}
+  readonly selectedId = signal<number | null>(null);
+  /** null si la news a été mise à la corbeille ou supprimée depuis. */
+  readonly selected = computed(() => this.store.active().find(n => n.id === this.selectedId()) ?? null);
+  readonly selectedVisibility = computed(() => {
+    const news = this.selected();
+    return news ? VISIBILITY_LABELS[visibility(news)] : null;
+  });
+  readonly initial = signal<NewsFormValue | null>(null);
+  readonly isSubmitting = signal(false);
+  readonly dirty = signal(false);
 
-  formData = this.emptyForm();
-  newsList: News[] = [];
-  existingCategories: string[] = [];
-
-  ngOnInit() {
-    this.loadNews();
+  /**
+   * Ouvre une news dans le formulaire. Renvoie false si l'utilisateur garde ses
+   * modifications en cours plutôt que de les perdre.
+   */
+  select(id: number): boolean {
+    if (id === this.selectedId()) return true;
+    if (this.selected() && this.dirty() && !confirm('Les modifications non enregistrées de cette news seront perdues. Continuer ?')) {
+      return false;
+    }
+    const news = this.store.find(id);
+    if (!news) return false;
+    this.selectedId.set(id);
+    this.initial.set(toFormValue(news));
+    this.dirty.set(false);
+    return true;
   }
 
-  private emptyForm() {
-    return {
-      id: 0,
-      title: '',
-      description: '',
-      content: '',
-      date_event: new Date().toISOString().substring(0, 10),
-      category: '',
-      location: '',
-      image: null as File | null,
-    };
+  onNewsSelected(news: News): void {
+    this.select(news.id);
   }
 
-  loadNews() {
-    this.database.getNews().then((news) => {
-      if (news) {
-        this.newsList = news;
-        this.existingCategories = this.extractUniqueCategories(news);
-      }
-    }).catch((error) => {
+  async onUpdate(submission: NewsSubmission): Promise<void> {
+    const id = this.selectedId();
+    if (id == null) return;
+    this.isSubmitting.set(true);
+    try {
+      const updated = await this.store.update(id, submission);
+      this.toastr.success('La news a été mise à jour.', 'Succès !');
+      this.initial.set(toFormValue(updated));
+    } catch (error) {
       console.error(error);
-    });
-  }
-
-  onNewsSelected(news: News) {
-    this.selectedNews = news;
-    const dateEvent = new Date(news.date_event);
-    this.formData = {
-      id: news.id || 0,
-      title: news.title,
-      description: news.description,
-      content: news.content,
-      date_event: dateEvent.toISOString().substring(0, 10),
-      category: news.category,
-      location: news.location,
-      image: null,
-    };
-  }
-
-  onCategoryChange(category: string) {
-    this.formData.category = category;
-  }
-
-  onCancel() {
-    if (this.selectedNews) {
-      this.onNewsSelected(this.selectedNews);
+      this.toastr.error(errorMessage(error), 'La mise à jour a échoué');
+    } finally {
+      this.isSubmitting.set(false);
     }
   }
 
-  onUpdate() {
-    if (this.isSubmitting) return;
-    this.isSubmitting = true;
-
-    const payload: Partial<News> = {};
-    for (const [key, value] of Object.entries(this.formData)) {
-      if (value !== null) {
-        (payload as any)[key] = value;
-      }
-    }
-
-    this.database.patchNews(payload)
-      .then((updatedNews) => {
-        if (updatedNews) {
-          this.toastr.success('La mise à jour a réussi', 'Succès !');
-          this.selectedNews = updatedNews;
-          this.loadNews();
-          this.onNewsSelected(updatedNews);
-        }
-      })
-      .catch((error) => {
-        this.toastr.error('La mise à jour a échoué', 'Erreur !');
-        console.error(error);
-      })
-      .finally(() => {
-        this.isSubmitting = false;
-      });
-  }
-
-  private extractUniqueCategories(newsList: News[]): string[] {
-    const categories = newsList
-      .map(n => n.category)
-      .filter((cat): cat is string => !!cat && cat.trim() !== '');
-    return [...new Set(categories)].sort();
+  /** Avertit avant de fermer ou recharger la page avec des modifications non enregistrées. */
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.selected() && this.dirty()) event.preventDefault();
   }
 }

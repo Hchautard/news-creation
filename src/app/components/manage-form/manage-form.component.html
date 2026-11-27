@@ -1,98 +1,95 @@
-<div class="manage-form-container mt-4">
+<div class="mt-4">
   <h2 class="title is-2">Gérer les news</h2>
 
-  <!-- Barre de recherche + action -->
+  <!-- Recherche + action groupée -->
   <div class="box">
-    <div class="is-flex is-align-items-center" style="gap: 1rem;">
-      <div class="control has-icons-left" style="flex: 1;">
+    <div class="is-flex is-align-items-center is-flex-wrap-wrap" style="gap: 1rem;">
+      <div class="control has-icons-left" style="flex: 1; min-width: 14rem;">
         <input
           class="input"
-          type="text"
-          placeholder="Filtrer par titre ou catégorie…"
-          [(ngModel)]="filterText"
-          name="filter"
+          type="search"
+          placeholder="Filtrer par titre, catégorie ou lieu…"
+          aria-label="Filtrer les news"
+          [value]="filterText()"
+          (input)="onFilter($event)"
         />
         <span class="icon is-small is-left">
-          <i class="material-symbols-outlined" translate="no" style="font-size: 18px;">search</i>
+          <i class="material-symbols-outlined icon-18" translate="no" aria-hidden="true">search</i>
         </span>
       </div>
-      @if (selectedCount > 0) {
+      @if (selection.size() > 0) {
         <button
-          class="button is-danger"
-          [class.is-loading]="isDeleting"
-          [disabled]="isDeleting"
+          class="button is-danger is-light"
+          [class.is-loading]="busy()"
+          [disabled]="busy()"
           type="button"
-          (click)="onDelete()"
+          (click)="onTrash()"
         >
           <span class="icon">
-            <i class="material-symbols-outlined" translate="no" style="font-size: 18px;">delete</i>
+            <i class="material-symbols-outlined icon-18" translate="no" aria-hidden="true">delete</i>
           </span>
-          <span>Supprimer ({{ selectedCount }})</span>
+          <span>Mettre à la corbeille ({{ selection.size() }})</span>
         </button>
       }
     </div>
   </div>
 
-  <!-- Bandeau de confirmation -->
-  @if (showConfirm) {
-    <div class="notification is-warning is-flex is-align-items-center" style="gap: 1rem;">
-      <span class="icon">
-        <i class="material-symbols-outlined" translate="no">warning</i>
-      </span>
-      <span style="flex: 1;">
-        Supprimer <strong>{{ selectedCount }} news</strong> de façon permanente ?
-      </span>
-      <button class="button is-danger is-small" type="button" (click)="onConfirmDelete()">Confirmer</button>
-      <button class="button is-light is-small" type="button" (click)="onCancelDelete()">Annuler</button>
-    </div>
-  }
-
-  <!-- Liste vide -->
-  @if (newsList.length === 0) {
+  @if (store.loading() && !store.loaded()) {
+    <div class="box has-text-centered has-text-grey py-6">Chargement…</div>
+  } @else if (store.active().length === 0) {
     <div class="box has-text-centered has-text-grey py-6">
       <span class="icon is-large">
-        <i class="material-symbols-outlined" style="font-size: 48px;" translate="no">inbox</i>
+        <i class="material-symbols-outlined icon-48" translate="no" aria-hidden="true">inbox</i>
       </span>
-      <p class="mt-3">Aucune news disponible.</p>
+      <p class="mt-3">{{ store.error() ? 'Les news n\'ont pas pu être chargées.' : 'Aucune news pour le moment.' }}</p>
     </div>
-  }
-
-  <!-- Table des news -->
-  @if (newsList.length > 0) {
-    <div class="box" style="padding: 0; overflow: hidden;">
+  } @else {
+    <div class="box p-0 table-box">
       <table class="table is-fullwidth is-hoverable mb-0">
         <thead>
           <tr>
-            <th style="width: 40px;">
-              <label class="checkbox">
-                <input
-                  type="checkbox"
-                  [checked]="allSelected"
-                  [indeterminate]="selectedCount > 0 && !allSelected"
-                  (change)="toggleAll()"
-                />
-              </label>
+            <th class="col-check">
+              <input
+                type="checkbox"
+                aria-label="Sélectionner toutes les news de la page"
+                [checked]="selection.allOf(visibleIds())"
+                [indeterminate]="selection.someOf(visibleIds()) && !selection.allOf(visibleIds())"
+                (change)="selection.toggleAll(visibleIds())"
+              />
             </th>
-            <th>Titre</th>
-            <th>Catégorie</th>
-            <th>Date</th>
+            <th [attr.aria-sort]="ariaSort('title')">
+              <button class="sort-button" type="button" (click)="sortBy('title')">
+                Titre <i class="material-symbols-outlined" translate="no" aria-hidden="true">{{ sortIcon('title') }}</i>
+              </button>
+            </th>
+            <th [attr.aria-sort]="ariaSort('category')">
+              <button class="sort-button" type="button" (click)="sortBy('category')">
+                Catégorie <i class="material-symbols-outlined" translate="no" aria-hidden="true">{{ sortIcon('category') }}</i>
+              </button>
+            </th>
+            <th [attr.aria-sort]="ariaSort('date_event')">
+              <button class="sort-button" type="button" (click)="sortBy('date_event')">
+                Date <i class="material-symbols-outlined" translate="no" aria-hidden="true">{{ sortIcon('date_event') }}</i>
+              </button>
+            </th>
+            <th [attr.aria-sort]="ariaSort('status')">
+              <button class="sort-button" type="button" (click)="sortBy('status')">
+                Statut <i class="material-symbols-outlined" translate="no" aria-hidden="true">{{ sortIcon('status') }}</i>
+              </button>
+            </th>
+            <th class="col-actions"><span class="is-sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
-          @for (news of filteredNews; track news.id) {
-            <tr
-              [class.is-selected]="selectedIds.has(news.id!)"
-              style="cursor: pointer;"
-              (click)="toggleSelect(news.id!)"
-            >
-              <td (click)="$event.stopPropagation()">
-                <label class="checkbox">
-                  <input
-                    type="checkbox"
-                    [checked]="selectedIds.has(news.id!)"
-                    (change)="toggleSelect(news.id!)"
-                  />
-                </label>
+          @for (news of paged(); track news.id) {
+            <tr [class.is-selected-row]="selection.has(news.id)">
+              <td class="col-check">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Sélectionner « ' + news.title + ' »'"
+                  [checked]="selection.has(news.id)"
+                  (change)="selection.toggle(news.id)"
+                />
               </td>
               <td>{{ news.title }}</td>
               <td>
@@ -102,19 +99,55 @@
                   <span class="has-text-grey-light">—</span>
                 }
               </td>
-              <td>{{ news.date_event | date:'dd/MM/yyyy' }}</td>
+              <td>{{ news.date_event ? (news.date_event | date: 'dd/MM/yyyy') : '—' }}</td>
+              <td>
+                @let v = visibilityOf(news);
+                <span class="tag" [class]="v.tag">{{ v.label }}</span>
+              </td>
+              <td class="col-actions">
+                <div class="buttons are-small is-flex-wrap-nowrap">
+                  <button class="button is-white" type="button" title="Modifier" (click)="editRequested.emit(news.id)">
+                    <span class="icon"><i class="material-symbols-outlined icon-18" translate="no" aria-hidden="true">edit</i></span>
+                    <span class="is-sr-only">Modifier « {{ news.title }} »</span>
+                  </button>
+                  <button class="button is-white" type="button" title="Dupliquer en brouillon" [disabled]="busy()" (click)="onDuplicate(news)">
+                    <span class="icon"><i class="material-symbols-outlined icon-18" translate="no" aria-hidden="true">content_copy</i></span>
+                    <span class="is-sr-only">Dupliquer « {{ news.title }} »</span>
+                  </button>
+                </div>
+              </td>
             </tr>
-          }
-
-          @if (filteredNews.length === 0 && filterText) {
+          } @empty {
             <tr>
-              <td colspan="4" class="has-text-centered has-text-grey py-4">
-                Aucun résultat pour "{{ filterText }}"
+              <td colspan="6" class="has-text-centered has-text-grey py-4">
+                Aucun résultat pour « {{ filterText() }} »
               </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+
+    @if (pageCount() > 1) {
+      <nav class="pagination is-small is-centered mt-4" aria-label="Pagination">
+        <button class="pagination-previous" type="button" [disabled]="page() === 1" (click)="goTo(page() - 1)">Précédent</button>
+        <button class="pagination-next" type="button" [disabled]="page() === pageCount()" (click)="goTo(page() + 1)">Suivant</button>
+        <ul class="pagination-list">
+          @for (p of pages(); track p) {
+            <li>
+              <button
+                class="pagination-link"
+                type="button"
+                [class.is-current]="p === page()"
+                [attr.aria-current]="p === page() ? 'page' : null"
+                [attr.aria-label]="'Page ' + p"
+                (click)="goTo(p)"
+              >{{ p }}</button>
+            </li>
+          }
+        </ul>
+      </nav>
+    }
+    <p class="help has-text-centered mt-2">{{ sorted().length }} news</p>
   }
 </div>

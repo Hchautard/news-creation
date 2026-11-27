@@ -30,18 +30,26 @@
       }
     </div>
 
-    <label class="markdown-editor-switch">
+    <button
+      type="button"
+      class="markdown-editor-switch"
+      role="switch"
+      [attr.aria-checked]="isPreview"
+      aria-label="Afficher le rendu formaté"
+      (click)="togglePreview()"
+    >
       <span class="markdown-editor-switch-label" [class.is-active]="!isPreview">Markdown</span>
-      <span class="markdown-editor-switch-track" [class.is-on]="isPreview" (click)="togglePreview()">
+      <span class="markdown-editor-switch-track" [class.is-on]="isPreview">
         <span class="markdown-editor-switch-thumb" [class.is-checked]="isPreview"></span>
       </span>
       <span class="markdown-editor-switch-label" [class.is-active]="isPreview">Formaté</span>
-    </label>
+    </button>
   </div>
 
   @if (!isPreview) {
     <textarea
       #textareaRef
+      [id]="inputId"
       class="textarea markdown-editor-textarea"
       [placeholder]="placeholder"
       [rows]="rows"

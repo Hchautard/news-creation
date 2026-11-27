@@ -9,14 +9,14 @@ import {
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
-  computed, input,
+  computed,
+  input,
+  output,
   viewChild,
   viewChildren,
-  Output,
-  EventEmitter
 } from '@angular/core';
 import {OverlayModule} from '@angular/cdk/overlay';
-import News from "../../models/News";
+import News from '../../models/News';
 
 @Component({
   selector: 'app-select',
@@ -32,26 +32,30 @@ import News from "../../models/News";
     OverlayModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true
 })
 export class SelectComponent {
   /** The combobox listbox popup. */
-  listbox = viewChild<Listbox<string>>(Listbox);
+  listbox = viewChild<Listbox<number>>(Listbox);
   /** The options available in the listbox. */
-  options = viewChildren<Option<string>>(Option);
+  options = viewChildren<Option<number>>(Option);
   /** A reference to the ng aria combobox. */
-  combobox = viewChild<Combobox<string>>(Combobox);
-  /** The string that is displayed in the combobox. */
-  displayValue = computed(() => {
-    const values = this.listbox()?.values() || [];
-    return values.length ? values[0] : 'Sélectionner une news';
-  });
+  combobox = viewChild<Combobox<number>>(Combobox);
 
   newsList = input<News[]>([]);
-  @Output() newsSelected = new EventEmitter<News>();
+  /** News sélectionnée, pilotée par le parent (bouton « Modifier » de la liste par exemple). */
+  selectedId = input<number | null>(null);
+  newsSelected = output<News>();
 
-  /** The labels that are available for selection. */
-  labels = computed(() => this.newsList().map(news => ({ id: news.id, title: news.title })));
+  /** Les options portent l'id : deux news peuvent avoir le même titre (copie). */
+  selectedValues = computed(() => {
+    const id = this.selectedId();
+    return id == null ? [] : [id];
+  });
+
+  displayValue = computed(() => {
+    const id = this.selectedId();
+    return this.newsList().find(n => n.id === id)?.title ?? 'Sélectionner une news';
+  });
 
   constructor() {
     // Scrolls to the active item when the active option changes.
@@ -68,10 +72,10 @@ export class SelectComponent {
     });
   }
 
-  onOptionSelected(id: number | undefined) {
-    const selectedNews = this.newsList().find(news => news.id === id);
-    if (selectedNews) {
-      this.newsSelected.emit(selectedNews);
+  onValuesChange(values: number[]) {
+    const selected = this.newsList().find(news => news.id === values[0]);
+    if (selected) {
+      this.newsSelected.emit(selected);
     }
   }
 }
