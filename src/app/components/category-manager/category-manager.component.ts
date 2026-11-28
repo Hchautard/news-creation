@@ -9,6 +9,7 @@ export const PORTFOLIO_CATEGORIES = ['Création', 'Illustration', 'Événement']
 @Component({
   selector: 'app-category-manager',
   templateUrl: './category-manager.component.html',
+  styleUrl: './category-manager.component.css',
 })
 export class CategoryManagerComponent {
   private toastr = inject(ToastrService);

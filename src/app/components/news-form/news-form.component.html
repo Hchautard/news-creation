@@ -163,7 +163,7 @@
         class="button is-primary"
         [class.is-loading]="submitting()"
         type="submit"
-        [disabled]="form.invalid || submitting()"
+        [disabled]="form.invalid || submitting() || (showReset() && form.pristine)"
       >
         {{ submitLabel() }}
       </button>

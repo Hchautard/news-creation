@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, OnChanges, SimpleChanges } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, inject, Input, Output, OnChanges, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 
@@ -11,6 +11,8 @@ import { FormsModule } from '@angular/forms';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategorySelectComponent implements OnChanges {
+  private cdr = inject(ChangeDetectorRef);
+
   /** Liste des catégories disponibles (extraites des news existantes) */
   @Input() categories: string[] = [];
 
@@ -47,12 +49,16 @@ export class CategorySelectComponent implements OnChanges {
   onFocus() {
     this.isCreatingNew = false;
     this.isOpen = true;
-    this.filteredCategories = this.getFiltered();
+    // Toutes les catégories à l'ouverture : filtrer sur la valeur déjà choisie n'en montrerait qu'une.
+    this.filteredCategories = [...this.categories];
   }
 
   onBlur() {
+    // Délai pour laisser passer le clic sur une option. En OnPush, un setTimeout ne
+    // rafraîchit pas la vue tout seul : sans markForCheck, la liste restait affichée.
     setTimeout(() => {
       this.isOpen = false;
+      this.cdr.markForCheck();
     }, 200);
   }
 

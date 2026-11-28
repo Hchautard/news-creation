@@ -59,12 +59,14 @@
                 </td>
               } @else {
                 <td>
-                  <span class="tag is-light">{{ category.name }}</span>
-                  @if (isPortfolioCategory(category.name)) {
-                    <span class="icon is-small has-text-grey ml-1" title="Image dédiée sur le portfolio">
-                      <i class="material-symbols-outlined" style="font-size: 16px;" translate="no" aria-hidden="true">image</i>
-                    </span>
-                  }
+                  <span class="category-name">
+                    <span class="tag is-light">{{ category.name }}</span>
+                    @if (isPortfolioCategory(category.name)) {
+                      <span class="icon is-small has-text-grey" title="Image dédiée sur le portfolio">
+                        <i class="material-symbols-outlined" style="font-size: 16px;" translate="no" aria-hidden="true">image</i>
+                      </span>
+                    }
+                  </span>
                 </td>
                 <td class="has-text-right">{{ category.count }}</td>
                 <td class="has-text-right">
