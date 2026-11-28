@@ -1,81 +1,31 @@
-import {
-  Combobox,
-  ComboboxInput,
-  ComboboxPopup,
-  ComboboxPopupContainer,
-} from '@angular/aria/combobox';
-import {Listbox, Option} from '@angular/aria/listbox';
-import {
-  afterRenderEffect,
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  output,
-  viewChild,
-  viewChildren,
-} from '@angular/core';
-import {OverlayModule} from '@angular/cdk/overlay';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import News from '../../models/News';
+import { visibility, VISIBILITY_LABELS } from '../../models/news.utils';
 
 @Component({
   selector: 'app-select',
   templateUrl: './select.component.html',
-  styleUrl: './select.component.css',
-  imports: [
-    Combobox,
-    ComboboxInput,
-    ComboboxPopup,
-    ComboboxPopupContainer,
-    Listbox,
-    Option,
-    OverlayModule,
-  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectComponent {
-  /** The combobox listbox popup. */
-  listbox = viewChild<Listbox<number>>(Listbox);
-  /** The options available in the listbox. */
-  options = viewChildren<Option<number>>(Option);
-  /** A reference to the ng aria combobox. */
-  combobox = viewChild<Combobox<number>>(Combobox);
-
   newsList = input<News[]>([]);
   /** News sélectionnée, pilotée par le parent (bouton « Modifier » de la liste par exemple). */
   selectedId = input<number | null>(null);
   newsSelected = output<News>();
 
-  /** Les options portent l'id : deux news peuvent avoir le même titre (copie). */
-  selectedValues = computed(() => {
-    const id = this.selectedId();
-    return id == null ? [] : [id];
-  });
-
-  displayValue = computed(() => {
-    const id = this.selectedId();
-    return this.newsList().find(n => n.id === id)?.title ?? 'Sélectionner une news';
-  });
-
-  constructor() {
-    // Scrolls to the active item when the active option changes.
-    // The slight delay here is to ensure animations are done before scrolling.
-    afterRenderEffect(() => {
-      const option = this.options().find((opt) => opt.active());
-      setTimeout(() => option?.element.scrollIntoView({block: 'nearest'}), 50);
-    });
-    // Resets the listbox scroll position when the combobox is closed.
-    afterRenderEffect(() => {
-      if (!this.combobox()?.expanded()) {
-        setTimeout(() => this.listbox()?.element.scrollTo(0, 0), 150);
-      }
-    });
+  /** Signale les news que le portfolio n'affiche pas encore. */
+  statusSuffix(news: News): string {
+    const state = visibility(news);
+    return state === 'published' ? '' : ` · ${VISIBILITY_LABELS[state].label}`;
   }
 
-  onValuesChange(values: number[]) {
-    const selected = this.newsList().find(news => news.id === values[0]);
-    if (selected) {
-      this.newsSelected.emit(selected);
-    }
+  onChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const news = this.newsList().find(n => n.id === Number(select.value));
+    if (news) this.newsSelected.emit(news);
+    // Le parent peut refuser le changement (modifications en cours) : la liste revient sur la
+    // sélection actuelle, et la liaison [selected] la met à jour si le changement est accepté.
+    const current = this.selectedId();
+    select.value = current == null ? '' : String(current);
   }
 }
